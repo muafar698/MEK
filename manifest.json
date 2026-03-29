@@ -1,0 +1,25 @@
+{
+  "name": "HP-Tränaren",
+  "short_name": "HP",
+  "description": "Träna för högskoleprovet — MEK, LÄS, ELF",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f0e8",
+  "theme_color": "#0f0e0c",
+  "lang": "sv",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

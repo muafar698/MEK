@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f0e0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HP-Tränaren">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEK — Kontexttränaren</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=Epilogue:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0f0e0c;
+    --paper: #f5f0e8;
+    --paper2: #ede7d9;
+    --paper3: #e3dccf;
+    --line: #d4ccc0;
+    --muted: #8c8278;
+    --faint: #b8b0a4;
+    --gold: #c9963a;
+    --gold2: #e0aa4a;
+    --correct: #2a7a5a;
+    --correct-bg: #d4ede4;
+    --wrong: #8a2a1a;
+    --wrong-bg: #f0d4d0;
+    --radius: 16px;
+    --shadow-card: 0 1px 0 #ccc4b8, 0 8px 40px rgba(15,14,12,0.12);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Epilogue', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(0,0,0,0.022) 28px),
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative; z-index: 10;
+    padding: 20px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1.5px solid var(--line);
+    background: rgba(245,240,232,0.9);
+    backdrop-filter: blur(8px);
+  }
+  .logo-wrap { display: flex; flex-direction: column; }
+  .logo {
+    font-family: 'Fraunces', serif;
+    font-size: 26px; font-weight: 700;
+    letter-spacing: -0.5px; line-height: 1; color: var(--ink);
+  }
+  .logo em { color: var(--gold); font-style: normal; }
+  .logo-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 3px; }
+
+  .header-stats { display: flex; gap: 20px; align-items: center; }
+  .hstat { text-align: center; }
+  .hstat-val { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 600; line-height: 1; color: var(--ink); }
+  .hstat-val.gold { color: var(--gold); }
+  .hstat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+  .hstat-divider { width: 1px; height: 32px; background: var(--line); }
+
+  /* ── MAIN ── */
+  main {
+    position: relative; z-index: 1; flex: 1;
+    max-width: 680px; width: 100%;
+    margin: 0 auto;
+    padding: 36px 24px 80px;
+    display: flex; flex-direction: column; gap: 24px; align-items: center;
+  }
+
+  /* ── TOP CONTROLS ── */
+  .controls-row { display: flex; align-items: center; justify-content: space-between; width: 100%; flex-wrap: wrap; gap: 12px; }
+
+  .difficulty-bar {
+    display: flex; gap: 4px;
+    background: var(--paper2); border: 1px solid var(--line);
+    border-radius: 50px; padding: 4px;
+  }
+  .diff-btn {
+    padding: 6px 16px; border-radius: 50px; border: none;
+    background: transparent;
+    font-family: 'Epilogue', sans-serif; font-size: 13px; font-weight: 500;
+    color: var(--muted); cursor: pointer; transition: all 0.18s;
+  }
+  .diff-btn.active { background: var(--ink); color: var(--paper); font-weight: 600; }
+
+  /* ── STREAK BAR ── */
+  .streak-bar { width: 100%; display: flex; align-items: center; gap: 10px; }
+  .streak-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .streak-track { flex: 1; height: 5px; background: var(--paper3); border-radius: 99px; overflow: hidden; }
+  .streak-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--gold), var(--gold2));
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+  }
+  .streak-count { font-family: 'Fraunces', serif; font-size: 13px; font-weight: 600; color: var(--gold); white-space: nowrap; }
+
+  /* ── SENTENCE CARD ── */
+  .sentence-card {
+    width: 100%; background: white;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+    padding: 32px 36px 28px;
+    border: 1px solid var(--line);
+    min-height: 150px;
+    display: flex; flex-direction: column; justify-content: center;
+    position: relative;
+  }
+  .card-eyebrow {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--faint); margin-bottom: 18px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-eyebrow::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+  .sentence {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(17px, 3vw, 22px);
+    font-weight: 300; line-height: 1.65;
+    color: var(--ink); text-align: center;
+  }
+  .target-word {
+    display: inline-block; font-weight: 700; font-style: italic;
+    color: var(--gold); border-bottom: 2.5px solid var(--gold2);
+    padding: 0 2px; cursor: default;
+  }
+
+  /* Skeleton */
+  .skeleton { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 0; }
+  .skel-line { height: 18px; border-radius: 8px; background: var(--paper2); animation: shimmer 1.4s ease-in-out infinite; }
+  .skel-line:nth-child(1) { width: 88%; }
+  .skel-line:nth-child(2) { width: 72%; }
+  .skel-line:nth-child(3) { width: 50%; }
+  @keyframes shimmer { 0%,100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+  /* ── OPTIONS ── */
+  .options-grid {
+    width: 100%; display: grid;
+    grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .option-btn {
+    background: white; border: 1.5px solid var(--line);
+    border-radius: var(--radius);
+    padding: 15px 18px; text-align: left; cursor: pointer;
+    font-family: 'Epilogue', sans-serif; font-size: 15px; font-weight: 500;
+    color: var(--ink); transition: all 0.18s cubic-bezier(.4,0,.2,1);
+    box-shadow: 0 1px 0 var(--line);
+    display: flex; align-items: center; gap: 12px;
+    position: relative; overflow: hidden;
+  }
+  .option-letter {
+    width: 26px; height: 26px; border-radius: 8px;
+    background: var(--paper2); color: var(--muted);
+    font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.18s;
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--gold);
+    box-shadow: 0 2px 0 var(--gold2), 0 4px 20px rgba(201,150,58,0.12);
+    transform: translateY(-1px);
+  }
+  .option-btn:hover:not(:disabled) .option-letter { background: var(--gold); color: white; }
+  .option-btn:disabled { cursor: default; }
+  .option-btn.correct { background: var(--correct-bg); border-color: var(--correct); box-shadow: 0 2px 0 var(--correct); }
+  .option-btn.correct .option-letter { background: var(--correct); color: white; }
+  .option-btn.wrong { background: var(--wrong-bg); border-color: var(--wrong); box-shadow: 0 2px 0 var(--wrong); opacity: 0.75; }
+  .option-btn.wrong .option-letter { background: var(--wrong); color: white; }
+  .option-btn.dimmed { opacity: 0.38; }
+
+  /* ── FEEDBACK ── */
+  .feedback {
+    width: 100%; border-radius: var(--radius);
+    padding: 18px 22px; font-size: 14px; line-height: 1.65;
+    border: 1px solid transparent;
+    animation: feedIn 0.3s cubic-bezier(.4,0,.2,1);
+  }
+  @keyframes feedIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  .feedback.correct-fb { background: var(--correct-bg); border-color: var(--correct); }
+  .feedback.wrong-fb   { background: var(--wrong-bg);   border-color: var(--wrong); }
+  .feedback-title {
+    font-family: 'Fraunces', serif; font-size: 17px; font-weight: 700;
+    margin-bottom: 6px; display: flex; align-items: center; gap: 8px;
+  }
+  .feedback.correct-fb .feedback-title { color: var(--correct); }
+  .feedback.wrong-fb   .feedback-title { color: var(--wrong); }
+  .feedback-body { color: var(--ink); opacity: 0.85; }
+
+  /* ── NEXT BTN ── */
+  .btn-next {
+    background: var(--ink); color: var(--paper);
+    border: none; border-radius: 50px;
+    padding: 14px 40px;
+    font-family: 'Epilogue', sans-serif; font-size: 15px; font-weight: 600;
+    cursor: pointer; letter-spacing: 0.02em;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.28);
+    transition: all 0.18s cubic-bezier(.4,0,.2,1);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .btn-next:hover { transform: translateY(-1px); box-shadow: 0 4px 0 rgba(0,0,0,0.28); }
+  .btn-next:active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(0,0,0,0.28); }
+
+  /* ── ERROR ── */
+  .error-box {
+    width: 100%; background: var(--wrong-bg);
+    border: 1px solid var(--wrong); border-radius: var(--radius);
+    padding: 20px 24px; text-align: center; color: var(--wrong); font-size: 14px;
+  }
+  .error-box p { opacity: 0.7; font-size: 12px; margin-top: 4px; }
+  .btn-retry {
+    margin-top: 12px; background: var(--wrong); color: white;
+    border: none; border-radius: 50px; padding: 9px 22px;
+    font-family: 'Epilogue', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+
+  /* ── HISTORY DOTS ── */
+  .history-dots { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; max-width: 320px; }
+  .hdot { width: 10px; height: 10px; border-radius: 50%; animation: dotIn 0.3s cubic-bezier(.4,0,.2,1); }
+  @keyframes dotIn { from { transform:scale(0); } to { transform:scale(1); } }
+  .hdot.c { background: var(--correct); }
+  .hdot.w { background: var(--wrong); }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 560px) {
+    header { padding: 14px 18px; }
+    .hstat-val { font-size: 18px; }
+    .options-grid { grid-template-columns: 1fr; }
+    .sentence-card { padding: 22px 18px; }
+    main { padding: 24px 14px 60px; gap: 18px; }
+  }
+</style>
+<style>
+.back-btn{position:fixed;top:calc(16px + env(safe-area-inset-top));left:16px;z-index:999;
+background:rgba(15,14,12,0.7);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.12);
+color:#f5f0e8;border-radius:50px;padding:8px 16px;font-family:Epilogue,sans-serif;
+font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:flex;
+align-items:center;gap:6px;transition:all 0.18s;}
+.back-btn:hover{background:rgba(15,14,12,0.9);}
+</style>
+</head>
+<body>
+<a class="back-btn" href="./index.html">← HP-Tränaren</a>
+
+<header>
+  <div class="logo-wrap">
+    <div class="logo">MEK <em>Kontext</em></div>
+    <div class="logo-sub">Högskoleprovet — Synonymer i sammanhang</div>
+  </div>
+  <div class="header-stats">
+    <div class="hstat">
+      <div class="hstat-val" id="statTotal">0</div>
+      <div class="hstat-label">Frågor</div>
+    </div>
+    <div class="hstat-divider"></div>
+    <div class="hstat">
+      <div class="hstat-val gold" id="statScore">—</div>
+      <div class="hstat-label">Rätt</div>
+    </div>
+    <div class="hstat-divider"></div>
+    <div class="hstat">
+      <div class="hstat-val" id="statStreak">0 🔥</div>
+      <div class="hstat-label">Streak</div>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <div class="controls-row">
+    <div class="difficulty-bar">
+      <button class="diff-btn" onclick="setDifficulty('lätt')">Lätt</button>
+      <button class="diff-btn active" onclick="setDifficulty('medel')">Medel</button>
+      <button class="diff-btn" onclick="setDifficulty('svår')">Svår</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted)">AI genererar ny fråga varje gång ✦</div>
+  </div>
+
+  <div class="streak-bar">
+    <span class="streak-label">Streak</span>
+    <div class="streak-track"><div class="streak-fill" id="streakFill" style="width:0%"></div></div>
+    <span class="streak-count" id="streakCount">0 / 10 🔥</span>
+  </div>
+
+  <!-- Card -->
+  <div class="sentence-card" id="sentenceCard">
+    <div class="card-eyebrow">Välj rätt synonym i sammanhanget</div>
+    <div id="cardContent">
+      <div class="skeleton">
+        <div class="skel-line"></div>
+        <div class="skel-line"></div>
+        <div class="skel-line"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="options-grid" id="optionsGrid"></div>
+
+  <div class="feedback hidden" id="feedbackBox"></div>
+
+  <button class="btn-next hidden" id="nextBtn" onclick="nextQuestion()">
+    Nästa fråga →
+  </button>
+
+  <div class="history-dots" id="historyDots"></div>
+
+</main>
+
+<script>
+// ── STATE ──
+let total = 0, correct = 0, streak = 0;
+const MAX_STREAK = 10;
+let difficulty = 'medel';
+let currentQuestion = null;
+let answered = false;
+let history = [];
+
+// ── DIFFICULTY ──
+function setDifficulty(d) {
+  difficulty = d;
+  document.querySelectorAll('.diff-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.toLowerCase() === d);
+  });
+}
+
+// ── GENERATE QUESTION VIA CLAUDE API ──
+async function generateQuestion() {
+  answered = false;
+  document.getElementById('feedbackBox').classList.add('hidden');
+  document.getElementById('nextBtn').classList.add('hidden');
+  document.getElementById('optionsGrid').innerHTML = '';
+  showSkeleton();
+
+  const diffMap = {
+    'lätt': 'vanliga svenska ord på B2-nivå som en gymnasieelev känner igen, t.ex. "noggrann", "påverka", "tillräcklig"',
+    'medel': 'akademiska ord typiska för högskoleprovets MEK-del, t.ex. "adekvat", "konsekvent", "fundamental", "uppenbara"',
+    'svår': 'avancerade och mer ovanliga ord på C1-C2 akademisk nivå, t.ex. "stringent", "implicera", "latent", "ambivalent"'
+  };
+
+  const prompt = `Du är expert på svenska högskoleprovets MEK-delprov (meningskomplettering med synonymer i kontext).
+
+Skapa EN MEK-fråga. Svårighetsnivå: ${diffMap[difficulty]}.
+
+VIKTIGA REGLER:
+1. Skriv en naturlig, välformulerad svensk mening (15–35 ord) från ett akademiskt eller journalistiskt sammanhang
+2. Välj ett ord i meningen som ska bytas ut — det ska vara ett adjektiv, verb eller substantiv
+3. Skapa EXAKT 4 svarsalternativ som alla verkar vara synonymer till målordet när man ser det ISOLERAT
+4. Men BARA ETT alternativ ska fungera perfekt i meningen med hänsyn till: konnotation (positiv/negativ), register (formellt/informellt), exakt nyansskillnad, eller grammatisk kontext
+5. De tre fel-alternativen ska vara genuint lockande — inte uppenbara fällor
+6. Förklaringen ska vara konkret och pedagogisk: förklara nyansen som avgör valet
+
+Svara BARA med detta JSON (inget annat, inga kodblock):
+{"sentence":"Meningen med [TARGETWORD] som det markerade ordet","target":"TARGETWORD","options":["alt1","alt2","alt3","alt4"],"correct":"rätt_alternativ","explanation":"2-3 meningar om varför rätt svar passar och vad som är fel med de andra alternativen."}`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.error?.message || 'API-fel ' + resp.status);
+    }
+
+    const data = await resp.json();
+    const rawText = data.content.map(b => b.text || '').join('');
+    // Strip any markdown fences
+    const clean = rawText.replace(/```json|```/g, '').trim();
+    // Extract first JSON object
+    const jsonMatch = clean.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('Ogiltigt svar från AI');
+    const q = JSON.parse(jsonMatch[0]);
+
+    // Validate
+    if (!q.sentence || !q.target || !Array.isArray(q.options) || q.options.length !== 4 || !q.correct) {
+      throw new Error('Ofullständigt svar från AI');
+    }
+    if (!q.options.includes(q.correct)) {
+      throw new Error('Rätt svar finns inte bland alternativen');
+    }
+
+    currentQuestion = q;
+    renderQuestion(q);
+
+  } catch(err) {
+    showError(err.message);
+  }
+}
+
+// ── RENDER ──
+function renderQuestion(q) {
+  // Build sentence HTML — replace target word with styled span
+  // Use word boundary-aware replacement
+  const escaped = escHtml(q.sentence);
+  const targetEsc = escHtml(q.target);
+  const highlighted = escaped.replace(
+    new RegExp('(' + targetEsc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'i'),
+    '<span class="target-word">$1</span>'
+  );
+
+  document.getElementById('cardContent').innerHTML =
+    `<div class="card-eyebrow">Välj rätt synonym i sammanhanget</div>
+     <p class="sentence">${highlighted}</p>`;
+
+  const shuffled = shuffle([...q.options]);
+  const letters = ['A','B','C','D'];
+  const grid = document.getElementById('optionsGrid');
+  grid.innerHTML = '';
+
+  shuffled.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.dataset.value = opt;
+    btn.innerHTML = `<span class="option-letter">${letters[i]}</span><span>${escHtml(opt)}</span>`;
+    btn.addEventListener('click', () => handleAnswer(opt, btn));
+    grid.appendChild(btn);
+  });
+}
+
+// ── ANSWER ──
+function handleAnswer(chosen, btn) {
+  if (answered) return;
+  answered = true;
+  total++;
+
+  const isCorrect = chosen === currentQuestion.correct;
+  const allBtns = document.querySelectorAll('.option-btn');
+
+  allBtns.forEach(b => {
+    b.disabled = true;
+    const val = b.dataset.value;
+    if (val === currentQuestion.correct) b.classList.add('correct');
+    else if (b === btn) b.classList.add('wrong');
+    else b.classList.add('dimmed');
+  });
+
+  if (isCorrect) { correct++; streak++; }
+  else { streak = 0; }
+
+  history.push(isCorrect ? 'c' : 'w');
+  updateStats();
+  renderFeedback(isCorrect);
+  renderHistory();
+  document.getElementById('nextBtn').classList.remove('hidden');
+}
+
+// ── FEEDBACK ──
+function renderFeedback(isCorrect) {
+  const box = document.getElementById('feedbackBox');
+  box.className = 'feedback ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+  const title = isCorrect
+    ? '✓ Rätt!'
+    : `✗ Fel &mdash; rätt svar: <strong>${escHtml(currentQuestion.correct)}</strong>`;
+  box.innerHTML = `<div class="feedback-title">${title}</div>
+    <div class="feedback-body">${escHtml(currentQuestion.explanation)}</div>`;
+  box.classList.remove('hidden');
+}
+
+// ── STATS ──
+function updateStats() {
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statScore').textContent = total > 0
+    ? Math.round((correct / total) * 100) + '%' : '—';
+  document.getElementById('statStreak').textContent = streak + ' 🔥';
+
+  const pct = Math.min((streak / MAX_STREAK) * 100, 100);
+  document.getElementById('streakFill').style.width = pct + '%';
+  document.getElementById('streakCount').textContent = streak + ' / ' + MAX_STREAK + ' 🔥';
+}
+
+function renderHistory() {
+  const dots = document.getElementById('historyDots');
+  dots.innerHTML = history.slice(-24).map(h => `<div class="hdot ${h}"></div>`).join('');
+}
+
+// ── NEXT ──
+function nextQuestion() { generateQuestion(); }
+
+// ── UI HELPERS ──
+function showSkeleton() {
+  document.getElementById('cardContent').innerHTML =
+    `<div class="card-eyebrow">Välj rätt synonym i sammanhanget</div>
+     <div class="skeleton">
+       <div class="skel-line"></div>
+       <div class="skel-line"></div>
+       <div class="skel-line"></div>
+     </div>`;
+}
+
+function showError(msg) {
+  document.getElementById('cardContent').innerHTML =
+    `<div class="error-box">
+       <strong>Kunde inte hämta fråga</strong>
+       <p>${escHtml(msg)}</p>
+       <button class="btn-retry" onclick="generateQuestion()">Försök igen</button>
+     </div>`;
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── INIT ──
+generateQuestion();
+</script>
+<script>
+if("serviceWorker"in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
+</script>
+</body>
+</html>

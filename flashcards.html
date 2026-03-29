@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f0e0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HP-Tränaren">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlashFlow — Anki Flashcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#f0ece4;--bg2:#e6e0d6;--surface:#faf8f4;--surface2:#f0ece4;
+    --border:#d8d2c8;--text:#1a1714;--text2:#6b635a;--text3:#9e9488;
+    --accent:#e8572a;--correct:#2ecc8f;--wrong:#e8572a;
+    --shadow:rgba(26,23,20,0.12);--shadow2:rgba(26,23,20,0.06);
+    --card-front:#faf8f4;--card-back:#1a1714;--card-back-text:#faf8f4;
+    --radius:20px;--radius-sm:12px;
+  }
+  [data-theme="dark"] {
+    --bg:#111009;--bg2:#1a1814;--surface:#221f1a;--surface2:#2a2620;
+    --border:#3a352e;--text:#f0ece4;--text2:#a09890;--text3:#6b635a;
+    --accent:#f07b55;--correct:#2ecc8f;--wrong:#f07b55;
+    --shadow:rgba(0,0,0,0.4);--shadow2:rgba(0,0,0,0.2);
+    --card-front:#221f1a;--card-back:#f0ece4;--card-back-text:#1a1714;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background .3s,color .3s;overflow-x:hidden}
+  body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:.5}
+  header{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:20px 32px;border-bottom:1px solid var(--border);background:var(--surface)}
+  .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:22px;letter-spacing:-.5px;color:var(--text)}
+  .logo span{color:var(--accent)}
+  .header-right{display:flex;align-items:center;gap:10px}
+  .btn-icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:all .2s;position:relative}
+  .btn-icon:hover{background:var(--border);color:var(--text)}
+  .badge{position:absolute;top:-4px;right:-4px;background:var(--wrong);color:#fff;border-radius:50px;min-width:18px;height:18px;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid var(--surface);font-family:'Syne',sans-serif;transition:transform .2s}
+  .badge.pop{animation:badgePop .3s cubic-bezier(.4,0,.2,1)}
+  @keyframes badgePop{0%{transform:scale(1)}50%{transform:scale(1.5)}100%{transform:scale(1)}}
+  main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:40px 24px 80px;display:flex;flex-direction:column;align-items:center;gap:28px}
+  #upload-screen{width:100%;display:flex;flex-direction:column;align-items:center;gap:24px;padding:40px 0}
+  .upload-hero{text-align:center}
+  .upload-hero h1{font-family:'Syne',sans-serif;font-size:clamp(32px,6vw,52px);font-weight:800;letter-spacing:-1.5px;line-height:1.1;margin-bottom:14px}
+  .upload-hero p{color:var(--text2);font-size:17px;max-width:380px;line-height:1.6}
+  .saved-banner{width:100%;max-width:480px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--wrong);border-radius:var(--radius-sm);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .saved-banner-info{display:flex;align-items:center;gap:10px}
+  .saved-banner-count{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--wrong)}
+  .saved-banner-label{font-size:14px;color:var(--text2);line-height:1.4}
+  .saved-banner-label strong{color:var(--text);display:block;font-size:15px}
+  .btn-practice-saved{background:var(--wrong);color:#fff;border:none;border-radius:50px;padding:10px 20px;font-size:14px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .2s;white-space:nowrap}
+  .btn-practice-saved:hover{opacity:.88}
+  .upload-zone{width:100%;max-width:480px;border:2px dashed var(--border);border-radius:var(--radius);padding:52px 32px;text-align:center;cursor:pointer;background:var(--surface);transition:all .25s;position:relative}
+  .upload-zone:hover,.upload-zone.dragover{border-color:var(--accent);background:var(--surface2)}
+  .upload-zone input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+  .upload-icon{font-size:44px;margin-bottom:16px;display:block}
+  .upload-zone p{font-size:15px;color:var(--text2);margin-top:8px}
+  .upload-zone strong{font-family:'Syne',sans-serif;font-size:18px;color:var(--text);font-weight:700}
+  .format-hint{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px 20px;max-width:480px;width:100%}
+  .format-hint h3{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+  .format-hint code{font-family:'Courier New',monospace;font-size:12px;color:var(--accent);background:var(--bg2);padding:8px 12px;border-radius:8px;display:block;line-height:1.8}
+  .stats-bar{width:100%;display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .stat-pill{background:var(--surface);border:1px solid var(--border);border-radius:50px;padding:8px 18px;font-size:13px;font-weight:500;color:var(--text2);display:flex;align-items:center;gap:6px}
+  .stat-pill .val{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;color:var(--text)}
+  .stat-pill.wrong-pill .val{color:var(--wrong)}
+  .stat-pill.correct-pill .val{color:var(--correct)}
+  .stat-pill.saved-pill{border-color:rgba(232,87,42,.4)}
+  .stat-pill.saved-pill .val{color:var(--wrong)}
+  .progress-wrap{width:100%;height:4px;background:var(--border);border-radius:99px;overflow:hidden}
+  .progress-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .4s cubic-bezier(.4,0,.2,1)}
+  .mode-bar{display:flex;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:50px;padding:4px;flex-wrap:wrap;justify-content:center}
+  .mode-btn{padding:8px 20px;border-radius:50px;border:none;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s;white-space:nowrap}
+  .mode-btn.active{background:var(--accent);color:#fff;font-weight:600}
+  .card-area{width:100%;perspective:1200px;min-height:320px;cursor:pointer}
+  .card-inner{position:relative;width:100%;min-height:320px;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,0,.2,1)}
+  .card-inner.flipped{transform:rotateY(180deg)}
+  .card-face{position:absolute;top:0;left:0;right:0;min-height:320px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:var(--radius);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 40px 32px;box-shadow:0 8px 40px var(--shadow),0 2px 8px var(--shadow2);overflow:hidden}
+  .card-front{background:var(--card-front);border:1px solid var(--border)}
+  .card-back{background:var(--card-back);transform:rotateY(180deg)}
+  .card-label{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.35;margin-bottom:20px;align-self:flex-start}
+  .card-front .card-label{color:var(--text)}
+  .card-back .card-label{color:var(--card-back-text)}
+  .card-word{font-family:'Syne',sans-serif;font-size:clamp(28px,6vw,52px);font-weight:800;letter-spacing:-1px;text-align:center;color:var(--text);word-break:break-word;line-height:1.15}
+  .card-hint{margin-top:24px;font-size:13px;color:var(--text3);display:flex;align-items:center;gap:6px}
+  .card-saved-tag{position:absolute;top:16px;right:16px;background:var(--wrong);color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:50px;font-family:'Syne',sans-serif;letter-spacing:.04em;opacity:.85}
+  .card-definition{width:100%;color:var(--card-back-text);font-size:16px;line-height:1.7;text-align:left;max-height:260px;overflow-y:auto;padding-right:4px}
+  .card-definition img{max-width:100%;border-radius:10px;margin:8px 0}
+  .card-definition::-webkit-scrollbar{width:4px}
+  .card-definition::-webkit-scrollbar-track{background:transparent}
+  .card-definition::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
+  .card-back-word{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--card-back-text);opacity:.4;align-self:flex-start;margin-bottom:16px}
+  @keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+  .card-enter{animation:cardIn .35s cubic-bezier(.4,0,.2,1)}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:14px 28px;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;border:none;cursor:pointer;transition:all .2s cubic-bezier(.4,0,.2,1);position:relative;overflow:hidden}
+  .btn::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.1);opacity:0;transition:opacity .2s}
+  .btn:hover::after{opacity:1}
+  .btn:active{transform:scale(.97)}
+  .btn-reveal{background:var(--accent);color:#fff;box-shadow:0 4px 20px rgba(232,87,42,.35);min-width:180px;justify-content:center}
+  .btn-reveal:hover{box-shadow:0 6px 28px rgba(232,87,42,.5)}
+  .btn-correct{background:var(--correct);color:#fff;box-shadow:0 4px 16px rgba(46,204,143,.35);flex:1;max-width:200px;justify-content:center}
+  .btn-wrong{background:var(--surface);color:var(--wrong);border:2px solid var(--wrong);flex:1;max-width:200px;justify-content:center}
+  .btn-wrong:hover{background:var(--wrong);color:#fff}
+  .btn-shuffle{background:var(--surface);border:1px solid var(--border);color:var(--text2);padding:10px 20px;font-size:14px}
+  .btn-shuffle:hover{background:var(--border);color:var(--text)}
+  .btn-danger{background:var(--surface);border:1px solid var(--border);color:var(--text3);padding:10px 20px;font-size:14px}
+  .btn-danger:hover{border-color:var(--wrong);color:var(--wrong);background:var(--surface2)}
+  .actions{display:flex;gap:16px;width:100%;justify-content:center;flex-wrap:wrap}
+  .restore-notice{width:100%;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--correct);border-radius:var(--radius-sm);padding:12px 16px;font-size:13px;color:var(--text2);display:flex;align-items:center;gap:8px}
+  .wrong-panel{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .wrong-panel-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;cursor:pointer;transition:background .2s;user-select:none}
+  .wrong-panel-header:hover{background:var(--surface2)}
+  .wrong-panel-title{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .wrong-count-badge{background:var(--wrong);color:#fff;border-radius:50px;padding:2px 10px;font-size:12px;font-weight:700}
+  .wrong-saved-badge{background:var(--bg2);color:var(--text2);border:1px solid var(--border);border-radius:50px;padding:2px 10px;font-size:11px;font-weight:600}
+  .wrong-panel-chevron{color:var(--text3);transition:transform .3s;font-size:12px;flex-shrink:0}
+  .wrong-panel.open .wrong-panel-chevron{transform:rotate(180deg)}
+  .wrong-panel-body{max-height:0;overflow:hidden;transition:max-height .35s cubic-bezier(.4,0,.2,1)}
+  .wrong-panel.open .wrong-panel-body{max-height:440px;overflow-y:auto}
+  .wrong-panel-actions{padding:12px 20px 4px;display:flex;gap:8px;border-top:1px solid var(--border);flex-wrap:wrap}
+  .wrong-panel-btn{background:var(--surface2);border:1px solid var(--border);border-radius:50px;padding:6px 14px;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s}
+  .wrong-panel-btn:hover{background:var(--border);color:var(--text)}
+  .wrong-panel-btn.danger:hover{border-color:var(--wrong);color:var(--wrong)}
+  .wrong-list{padding:12px 20px 16px;display:flex;flex-wrap:wrap;gap:8px}
+  .wrong-tag{background:var(--bg2);border:1px solid var(--border);border-radius:50px;padding:5px 14px;font-size:13px;color:var(--text2);display:flex;align-items:center;gap:6px;transition:all .15s}
+  .wrong-tag.saved-to-ls{border-color:rgba(232,87,42,.4)}
+  .wrong-tag-remove{opacity:.5;font-size:11px;cursor:pointer}
+  .wrong-tag-remove:hover{opacity:1;color:var(--wrong)}
+  .wrong-tag-saved-dot{width:6px;height:6px;border-radius:50%;background:var(--wrong);flex-shrink:0}
+  .toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--text);color:var(--bg);padding:12px 24px;border-radius:50px;font-size:14px;font-weight:500;z-index:1000;transition:transform .35s cubic-bezier(.4,0,.2,1),opacity .35s;opacity:0;pointer-events:none;white-space:nowrap}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .toast.toast-wrong{background:var(--wrong);color:#fff}
+  .toast.toast-correct{background:var(--correct);color:#fff}
+  .toast.toast-saved{background:#333;color:#fff}
+  .shortcuts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .shortcut{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3)}
+  kbd{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;color:var(--text2)}
+  .complete-screen{text-align:center;padding:60px 32px;width:100%}
+  .complete-emoji{font-size:72px;margin-bottom:24px;animation:bounceIn .6s cubic-bezier(.4,0,.2,1)}
+  @keyframes bounceIn{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+  .complete-screen h2{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;letter-spacing:-1px;margin-bottom:12px}
+  .complete-screen p{color:var(--text2);font-size:16px;margin-bottom:28px}
+  .complete-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .hidden{display:none!important}
+  @media(max-width:600px){header{padding:16px 20px}main{padding:28px 16px 60px;gap:20px}.card-face{padding:28px 24px 22px}.card-word{font-size:30px}.btn{padding:13px 22px;font-size:14px}}
+</style>
+<style>
+.back-btn{position:fixed;top:calc(16px + env(safe-area-inset-top));left:16px;z-index:999;
+background:rgba(15,14,12,0.7);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.12);
+color:#f5f0e8;border-radius:50px;padding:8px 16px;font-family:Epilogue,sans-serif;
+font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:flex;
+align-items:center;gap:6px;transition:all 0.18s;}
+.back-btn:hover{background:rgba(15,14,12,0.9);}
+</style>
+</head>
+<body>
+<a class="back-btn" href="./index.html">← HP-Tränaren</a>
+<header>
+  <div class="logo">Flash<span>Flow</span></div>
+  <div class="header-right">
+    <button class="btn-icon" id="themeBtn" title="Toggle dark mode">🌙</button>
+    <button class="btn-icon hidden" id="newDeckBtn" title="Load new deck">
+      📂
+      <span class="badge hidden" id="headerWrongBadge">0</span>
+    </button>
+  </div>
+</header>
+<main>
+  <!-- Upload Screen -->
+  <div id="upload-screen">
+    <div class="upload-hero">
+      <h1>Study<br>smarter.</h1>
+      <p>Load your Anki export and start reviewing flashcards instantly.</p>
+    </div>
+    <div id="savedBanner" class="saved-banner hidden">
+      <div class="saved-banner-info">
+        <div class="saved-banner-count" id="savedBannerCount">0</div>
+        <div class="saved-banner-label">
+          <strong>Saved wrong cards</strong>
+          from your last session
+        </div>
+      </div>
+      <button class="btn-practice-saved" onclick="practiceFromSaved()">Practice Wrong Cards &rarr;</button>
+    </div>
+    <div class="upload-zone" id="dropZone">
+      <input type="file" id="fileInput" accept=".txt">
+      <span class="upload-icon">📄</span>
+      <strong>Drop your Anki .txt file here</strong>
+      <p>or click to browse</p>
+    </div>
+    <div class="format-hint">
+      <h3>Expected Format</h3>
+      <code>#separator:tab<br>#html:true<br>word&nbsp;&nbsp;&nbsp;definition or &lt;b&gt;HTML&lt;/b&gt;</code>
+    </div>
+  </div>
+
+  <!-- Study Screen -->
+  <div id="study-screen" class="hidden" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:22px;">
+    <div id="restoreNotice" class="restore-notice hidden">&#10003; <span id="restoreText"></span></div>
+    <div class="stats-bar">
+      <div class="stat-pill"><span class="val" id="totalCards">0</span>&nbsp;cards</div>
+      <div class="stat-pill"><span class="val" id="remainingCards">0</span>&nbsp;remaining</div>
+      <div class="stat-pill correct-pill">&#10003;&nbsp;<span class="val" id="correctCount">0</span></div>
+      <div class="stat-pill wrong-pill">&#10007;&nbsp;<span class="val" id="wrongCount">0</span></div>
+      <div class="stat-pill saved-pill">&#128190;&nbsp;<span class="val" id="savedCount">0</span>&nbsp;saved</div>
+    </div>
+    <div class="progress-wrap"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="mode-bar">
+      <button class="mode-btn active" id="modeAll" onclick="setMode('all')">All Cards</button>
+      <button class="mode-btn" id="modeWrong" onclick="setMode('wrong')">Wrong Only <span id="wrongBadge" style="opacity:.6;font-size:12px"></span></button>
+      <button class="mode-btn" id="modeSaved" onclick="setMode('saved')">&#128190; Saved <span id="savedBadgeMode" style="opacity:.6;font-size:12px"></span></button>
+    </div>
+    <div class="card-area" id="cardArea" onclick="revealCard()">
+      <div class="card-inner" id="cardInner">
+        <div class="card-face card-front">
+          <div class="card-label">Word</div>
+          <div id="cardSavedTag" class="card-saved-tag hidden">saved &#10007;</div>
+          <div class="card-word" id="cardWord"></div>
+          <div class="card-hint">&#9000;&nbsp;Space to reveal</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-label">Definition</div>
+          <div class="card-back-word" id="cardBackWord"></div>
+          <div class="card-definition" id="cardDefinition"></div>
+        </div>
+      </div>
+    </div>
+    <div class="actions" id="revealActions">
+      <button class="btn btn-reveal" onclick="revealCard()">&#128065; Reveal Answer</button>
+    </div>
+    <div class="actions hidden" id="judgeActions">
+      <button class="btn btn-wrong" onclick="markWrong()">&#10007; Wrong</button>
+      <button class="btn btn-correct" onclick="markCorrect()">&#10003; Correct</button>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button class="btn btn-shuffle" onclick="shuffleDeck()">&#128256; Shuffle</button>
+      <button class="btn btn-shuffle" onclick="resetSession()">&#128260; Restart</button>
+      <button class="btn btn-danger" onclick="clearSavedWrong()">&#128465; Clear Saved Wrong</button>
+    </div>
+    <div class="shortcuts">
+      <div class="shortcut"><kbd>Space</kbd>&nbsp;reveal</div>
+      <div class="shortcut"><kbd>&rarr;</kbd>&nbsp;correct</div>
+      <div class="shortcut"><kbd>&larr;</kbd>&nbsp;wrong</div>
+    </div>
+    <div class="wrong-panel" id="wrongPanel">
+      <div class="wrong-panel-header" onclick="toggleWrongPanel()">
+        <div class="wrong-panel-title">
+          &#10007; Wrong Words
+          <span class="wrong-count-badge" id="wrongPanelBadge">0</span>
+          <span class="wrong-saved-badge" id="wrongPanelSavedBadge" style="display:none"></span>
+        </div>
+        <span class="wrong-panel-chevron">&#9660;</span>
+      </div>
+      <div class="wrong-panel-body">
+        <div class="wrong-panel-actions">
+          <button class="wrong-panel-btn" onclick="saveAllWrongToLS()">&#128190; Save all to storage</button>
+          <button class="wrong-panel-btn danger" onclick="clearSavedWrong()">&#128465; Clear saved</button>
+        </div>
+        <div class="wrong-list" id="wrongList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Complete Screen -->
+  <div id="complete-screen" class="hidden complete-screen">
+    <div class="complete-emoji" id="completeEmoji">&#127881;</div>
+    <h2 id="completeTitle">Deck Complete!</h2>
+    <p id="completeText"></p>
+    <div class="complete-actions">
+      <button class="btn btn-reveal" onclick="resetSession()">&#128260; Go Again</button>
+      <button class="btn btn-shuffle" id="completePracticeWrong" style="display:none" onclick="completePracticeAction()">&#128190; Practice Saved Wrong</button>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+var LS_WRONG='ff_wrong_words',LS_PROGRESS='ff_progress';
+var allCards=[],deck=[],currentIndex=0,revealed=false;
+var wrongWords=new Set(),savedWrong=new Set(),correctCount=0,mode='all';
+
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+function loadSavedWrong(){var r=lsGet(LS_WRONG);if(!r)return new Set();try{return new Set(JSON.parse(r))}catch(e){return new Set()}}
+function persistSavedWrong(){lsSet(LS_WRONG,JSON.stringify([...savedWrong]))}
+function saveProgress(){lsSet(LS_PROGRESS,JSON.stringify({index:currentIndex,correct:correctCount}))}
+function loadProgress(){var r=lsGet(LS_PROGRESS);if(!r)return null;try{return JSON.parse(r)}catch(e){return null}}
+
+// INIT
+savedWrong=loadSavedWrong();
+updateHeaderBadge();
+showUploadSavedBanner();
+(function(){try{var s=localStorage.getItem('ff-theme');if(s==='dark'){document.documentElement.setAttribute('data-theme','dark');document.getElementById('themeBtn').textContent='☀️'}}catch(e){}})();
+
+function showUploadSavedBanner(){
+  var b=document.getElementById('savedBanner');
+  if(savedWrong.size>0){b.classList.remove('hidden');document.getElementById('savedBannerCount').textContent=savedWrong.size}
+  else{b.classList.add('hidden')}
+}
+
+function practiceFromSaved(){
+  if(!savedWrong.size){showToast('No saved wrong cards!');return}
+  if(!allCards.length){showToast('Load your deck file first, then use Saved mode.');return}
+  document.getElementById('upload-screen').classList.add('hidden');
+  document.getElementById('study-screen').classList.remove('hidden');
+  document.getElementById('newDeckBtn').classList.remove('hidden');
+  setMode('saved');
+}
+
+function parseAnkiTxt(text){
+  var lines=text.split('\n'),cards=[];
+  for(var i=0;i<lines.length;i++){
+    var line=lines[i].trim();
+    if(!line||line.charAt(0)==='#')continue;
+    var tab=line.indexOf('\t');
+    if(tab===-1)continue;
+    var word=line.substring(0,tab).trim();
+    var def=line.substring(tab+1).trim();
+    if(def.charAt(0)==='"'&&def.charAt(def.length-1)==='"')def=def.slice(1,-1);
+    def=def.replace(/""/g,'"');
+    if(word)cards.push({word:word,definition:def});
+  }
+  return cards;
+}
+
+document.getElementById('fileInput').addEventListener('change',function(e){if(e.target.files[0])loadFile(e.target.files[0])});
+var dropZone=document.getElementById('dropZone');
+dropZone.addEventListener('dragover',function(e){e.preventDefault();dropZone.classList.add('dragover')});
+dropZone.addEventListener('dragleave',function(){dropZone.classList.remove('dragover')});
+dropZone.addEventListener('drop',function(e){e.preventDefault();dropZone.classList.remove('dragover');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0])});
+
+function loadFile(file){
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var cards=parseAnkiTxt(e.target.result);
+    if(!cards.length){showToast('No cards found. Check file format.');return}
+    allCards=cards;
+    startSession();
+    showToast('Loaded '+cards.length.toLocaleString()+' cards');
+  };
+  reader.readAsText(file,'UTF-8');
+}
+
+function startSession(){
+  correctCount=0;wrongWords.clear();mode='all';
+  deck=shuffle(allCards.slice());currentIndex=0;
+  document.getElementById('upload-screen').classList.add('hidden');
+  document.getElementById('complete-screen').classList.add('hidden');
+  document.getElementById('study-screen').classList.remove('hidden');
+  document.getElementById('newDeckBtn').classList.remove('hidden');
+  var prog=loadProgress();
+  var notice=document.getElementById('restoreNotice');
+  if(prog&&prog.index>0&&prog.index<deck.length){
+    currentIndex=prog.index;correctCount=prog.correct||0;
+    notice.classList.remove('hidden');
+    document.getElementById('restoreText').textContent='Progress restored — card '+(currentIndex+1)+' of '+deck.length+', '+correctCount+' correct';
+    setTimeout(function(){notice.classList.add('hidden')},4000);
+  } else {notice.classList.add('hidden')}
+  updateModeButtons('all');updateSavedModeBtn();updateStats();updateWrongPanel();updateHeaderBadge();loadCard();
+}
+
+function resetSession(){
+  document.getElementById('complete-screen').classList.add('hidden');
+  correctCount=0;
+  if(mode==='wrong')deck=shuffle(allCards.filter(function(c){return wrongWords.has(c.word)}));
+  else if(mode==='saved')deck=shuffle(allCards.filter(function(c){return savedWrong.has(c.word)}));
+  else deck=shuffle(allCards.slice());
+  currentIndex=0;
+  document.getElementById('study-screen').classList.remove('hidden');
+  lsDel(LS_PROGRESS);updateStats();loadCard();
+}
+
+function setMode(m){
+  if(m==='wrong'&&!wrongWords.size){showToast('No wrong words this session!');return}
+  if(m==='saved'&&!savedWrong.size){showToast('No saved wrong cards!');return}
+  mode=m;correctCount=0;
+  if(m==='wrong')deck=shuffle(allCards.filter(function(c){return wrongWords.has(c.word)}));
+  else if(m==='saved')deck=shuffle(allCards.filter(function(c){return savedWrong.has(c.word)}));
+  else deck=shuffle(allCards.slice());
+  currentIndex=0;lsDel(LS_PROGRESS);updateModeButtons(m);updateStats();loadCard();
+}
+
+function updateModeButtons(m){
+  document.getElementById('modeAll').classList.toggle('active',m==='all');
+  document.getElementById('modeWrong').classList.toggle('active',m==='wrong');
+  document.getElementById('modeSaved').classList.toggle('active',m==='saved');
+}
+
+function updateSavedModeBtn(){
+  document.getElementById('modeSaved').style.opacity=savedWrong.size?'1':'0.45';
+  document.getElementById('savedBadgeMode').textContent=savedWrong.size?'('+savedWrong.size+')':'';
+}
+
+function shuffle(arr){
+  for(var i=arr.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=arr[i];arr[i]=arr[j];arr[j]=t}
+  return arr;
+}
+
+function shuffleDeck(){
+  if(mode==='wrong')deck=shuffle(allCards.filter(function(c){return wrongWords.has(c.word)}));
+  else if(mode==='saved')deck=shuffle(allCards.filter(function(c){return savedWrong.has(c.word)}));
+  else deck=shuffle(allCards.slice());
+  currentIndex=0;correctCount=0;lsDel(LS_PROGRESS);updateStats();loadCard();showToast('Shuffled!');
+}
+
+function loadCard(){
+  if(currentIndex>=deck.length){showComplete();return}
+  revealed=false;
+  var card=deck[currentIndex];
+  var area=document.getElementById('cardArea');
+  area.classList.remove('card-enter');void area.offsetWidth;area.classList.add('card-enter');
+  document.getElementById('cardInner').classList.remove('flipped');
+  document.getElementById('cardWord').textContent=card.word;
+  document.getElementById('cardBackWord').textContent=card.word;
+  document.getElementById('cardDefinition').innerHTML=card.definition;
+  var st=document.getElementById('cardSavedTag');
+  if(savedWrong.has(card.word))st.classList.remove('hidden');else st.classList.add('hidden');
+  document.getElementById('revealActions').classList.remove('hidden');
+  document.getElementById('judgeActions').classList.add('hidden');
+  saveProgress();updateStats();
+}
+
+function revealCard(){
+  if(revealed)return;revealed=true;
+  document.getElementById('cardInner').classList.add('flipped');
+  document.getElementById('revealActions').classList.add('hidden');
+  document.getElementById('judgeActions').classList.remove('hidden');
+}
+
+function markCorrect(){
+  if(!revealed)return;
+  var card=deck[currentIndex];
+  correctCount++;
+  if(mode==='saved'){
+    savedWrong.delete(card.word);persistSavedWrong();
+    updateHeaderBadge();updateSavedModeBtn();
+    showToast('Removed from saved wrong!','correct');
+  }
+  currentIndex++;saveProgress();updateStats();loadCard();
+}
+
+function markWrong(){
+  if(!revealed)return;
+  var card=deck[currentIndex];
+  wrongWords.add(card.word);
+  var isNew=!savedWrong.has(card.word);
+  savedWrong.add(card.word);persistSavedWrong();
+  updateHeaderBadge();updateSavedModeBtn();
+  if(isNew){showToast('Saved to wrong list!','saved');pulseBadge()}
+  else{showToast('Already in saved list','wrong')}
+  currentIndex++;saveProgress();updateStats();updateWrongPanel();loadCard();
+}
+
+function updateHeaderBadge(){
+  var b=document.getElementById('headerWrongBadge');
+  if(savedWrong.size>0){b.textContent=savedWrong.size>99?'99+':savedWrong.size;b.classList.remove('hidden')}
+  else{b.classList.add('hidden')}
+}
+
+function pulseBadge(){
+  var b=document.getElementById('headerWrongBadge');
+  b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+}
+
+function updateStats(){
+  var remaining=Math.max(deck.length-currentIndex,0);
+  document.getElementById('totalCards').textContent=allCards.length.toLocaleString();
+  document.getElementById('remainingCards').textContent=remaining.toLocaleString();
+  document.getElementById('correctCount').textContent=correctCount.toLocaleString();
+  document.getElementById('wrongCount').textContent=wrongWords.size.toLocaleString();
+  document.getElementById('savedCount').textContent=savedWrong.size.toLocaleString();
+  var pct=deck.length>0?(currentIndex/deck.length)*100:0;
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('wrongBadge').textContent=wrongWords.size?'('+wrongWords.size+')':'';
+}
+
+function updateWrongPanel(){
+  var list=document.getElementById('wrongList');list.innerHTML='';
+  var all=new Set([...wrongWords,...savedWrong]);
+  all.forEach(function(w){
+    var tag=document.createElement('div');
+    tag.className='wrong-tag'+(savedWrong.has(w)?' saved-to-ls':'');
+    var dot=savedWrong.has(w)?'<span class="wrong-tag-saved-dot" title="Saved"></span>':'';
+    var we=w.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    var wa=w.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    tag.innerHTML=dot+'<span>'+we+'</span><span class="wrong-tag-remove" onclick="removeFromSaved(event,\''+wa+'\')">&#10005;</span>';
+    list.appendChild(tag);
+  });
+  var total=all.size,saved=savedWrong.size;
+  document.getElementById('wrongPanelBadge').textContent=total;
+  var sb=document.getElementById('wrongPanelSavedBadge');
+  if(saved>0){sb.textContent='&#128190; '+saved+' saved';sb.style.display='inline-flex'}else{sb.style.display='none'}
+}
+
+function toggleWrongPanel(){document.getElementById('wrongPanel').classList.toggle('open')}
+
+function removeFromSaved(e,word){
+  e.stopPropagation();
+  savedWrong.delete(word);wrongWords.delete(word);persistSavedWrong();
+  updateStats();updateWrongPanel();updateHeaderBadge();updateSavedModeBtn();
+  showToast('Removed: '+word);
+}
+
+function saveAllWrongToLS(){
+  if(!wrongWords.size){showToast('No session wrong words yet');return}
+  wrongWords.forEach(function(w){savedWrong.add(w)});
+  persistSavedWrong();updateHeaderBadge();updateSavedModeBtn();updateWrongPanel();updateStats();
+  showToast('All wrong words saved!','saved');
+}
+
+function clearSavedWrong(){
+  if(!savedWrong.size&&!wrongWords.size){showToast('Nothing to clear');return}
+  if(!confirm('Clear all saved wrong cards from storage?'))return;
+  savedWrong.clear();wrongWords.clear();persistSavedWrong();
+  updateHeaderBadge();updateSavedModeBtn();updateStats();updateWrongPanel();showUploadSavedBanner();
+  showToast('Wrong cards cleared');
+}
+
+function showComplete(){
+  document.getElementById('study-screen').classList.add('hidden');
+  document.getElementById('complete-screen').classList.remove('hidden');
+  var pct=deck.length>0?Math.round((correctCount/deck.length)*100):0;
+  var emoji=pct>=90?'🏆':pct>=70?'🎉':pct>=50?'👍':'💪';
+  var title=pct>=90?'Excellent!':pct>=70?'Great job!':pct>=50?'Good effort!':'Keep going!';
+  document.getElementById('completeEmoji').textContent=emoji;
+  document.getElementById('completeTitle').textContent=title;
+  document.getElementById('completeText').textContent='You got '+correctCount+' of '+deck.length+' correct ('+pct+'%).'+
+    (savedWrong.size?' '+savedWrong.size+' cards saved for review.':'');
+  document.getElementById('completePracticeWrong').style.display=savedWrong.size>0?'inline-flex':'none';
+  lsDel(LS_PROGRESS);
+}
+
+function completePracticeAction(){
+  document.getElementById('complete-screen').classList.add('hidden');
+  document.getElementById('study-screen').classList.remove('hidden');
+  setMode('saved');
+}
+
+document.getElementById('newDeckBtn').addEventListener('click',function(){
+  document.getElementById('study-screen').classList.add('hidden');
+  document.getElementById('complete-screen').classList.add('hidden');
+  document.getElementById('upload-screen').classList.remove('hidden');
+  document.getElementById('newDeckBtn').classList.add('hidden');
+  document.getElementById('fileInput').value='';
+  showUploadSavedBanner();
+});
+
+document.getElementById('themeBtn').addEventListener('click',function(){
+  var isDark=document.documentElement.getAttribute('data-theme')==='dark';
+  document.documentElement.setAttribute('data-theme',isDark?'light':'dark');
+  document.getElementById('themeBtn').textContent=isDark?'🌙':'☀️';
+  try{localStorage.setItem('ff-theme',isDark?'light':'dark')}catch(e){}
+});
+
+document.addEventListener('keydown',function(e){
+  if(document.getElementById('study-screen').classList.contains('hidden'))return;
+  if(e.code==='Space'&&!e.repeat){e.preventDefault();revealCard()}
+  if(e.code==='ArrowRight'&&revealed)markCorrect();
+  if(e.code==='ArrowLeft'&&revealed)markWrong();
+});
+
+var toastTimer;
+function showToast(msg,type){
+  var t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast'+(type?' toast-'+type:'');
+  t.classList.add('show');clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.classList.remove('show')},2400);
+}
+</script>
+<script>
+if("serviceWorker"in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
+</script>
+</body>
+</html>
